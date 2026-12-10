@@ -29,6 +29,9 @@ jobs:
           node-version: '22'
       - name: Instalar dependencias
         run: npm install --ignore-scripts
+      - name: Registrar dependencias para fijar versiones
+        run: |
+          node -e "console.log('LOCKFILE_BEGIN'); console.log(require('node:fs').readFileSync('package-lock.json', 'utf8')); console.log('LOCKFILE_END');"
       - run: npm run check
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
@@ -38,7 +41,7 @@ jobs:
         run: |
           docker run -d --name practica-test -e PORT=10000 -p 10000:10000 practica:test
           trap 'docker logs practica-test; docker rm -f practica-test' EXIT
-          curl --fail --retry 10 --retry-delay 2 --retry-connrefused http://localhost:10000/health | grep '"status":"ok"'
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors --max-time 5 http://localhost:10000/health | grep '"status":"ok"'
           curl --fail http://localhost:10000/ | grep 'Hola Mundo'
 
   publish:
