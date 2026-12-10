@@ -1,0 +1,14 @@
+{
+  "name": "hola-mundo-docker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicacion web Hola Mundo con JavaScript y Docker",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "check": "node --check app.js && node --check scripts/deploy-render.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "express": "^5.1.0" }
+}

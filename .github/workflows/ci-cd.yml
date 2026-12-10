@@ -1,0 +1,95 @@
+name: CI-CD Docker Hub y Render
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: braynellr/hola-mundo-web
+
+jobs:
+  verify:
+    name: Validar y probar la aplicación
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Instalar dependencias
+        run: npm install --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Construir imagen de prueba
+        run: docker build -t practica:test .
+      - name: Comprobar contenedor con puerto de producción
+        run: |
+          docker run -d --name practica-test -e PORT=10000 -p 10000:10000 practica:test
+          trap 'docker logs practica-test; docker rm -f practica-test' EXIT
+          curl --fail --retry 10 --retry-delay 2 --retry-connrefused http://localhost:10000/health | grep '"status":"ok"'
+          curl --fail http://localhost:10000/ | grep 'Hola Mundo'
+
+  publish:
+    name: Publicar imagen en Docker Hub
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validar credencial de Docker Hub
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: test -n "$DOCKERHUB_TOKEN" || { echo 'Falta el secret DOCKERHUB_TOKEN'; exit 1; }
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          username: braynellr
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Construir y publicar
+        id: build
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Desplegar y verificar producción
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Desplegar imagen exacta en Render
+        run: node scripts/deploy-render.mjs
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_SERVICE_URL: ${{ vars.RENDER_SERVICE_URL }}
+          IMAGE_URL: docker.io/${{ env.IMAGE_NAME }}@${{ needs.publish.outputs.digest }}
