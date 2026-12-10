@@ -28,10 +28,7 @@ jobs:
         with:
           node-version: '22'
       - name: Instalar dependencias
-        run: npm install --ignore-scripts
-      - name: Registrar dependencias para fijar versiones
-        run: |
-          node -e "console.log('LOCKFILE_BEGIN'); console.log(require('node:fs').readFileSync('package-lock.json', 'utf8')); console.log('LOCKFILE_END');"
+        run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high

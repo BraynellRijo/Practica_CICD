@@ -32,7 +32,7 @@ En la primera ejecución, si todavía no existe el servicio, el trabajo `publish
 ## Ejecución local
 
 ```sh
-npm install
+npm ci
 npm run check
 npm test
 npm start
