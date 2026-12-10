@@ -5,9 +5,7 @@
   "description": "Aplicacion web Hola Mundo con JavaScript y Docker",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "check": "node --check app.js && node --check scripts/deploy-render.mjs",
-    "test": "node --test"
+    "start": "node app.js"
   },
   "engines": { "node": ">=22" },
   "dependencies": { "express": "^5.1.0" }

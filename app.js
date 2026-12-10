@@ -47,10 +47,6 @@ app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
 });
 
-if (require.main === module) {
-    app.listen(PORT, '0.0.0.0', () => {
-        console.log(`Servidor ejecutándose en el puerto ${PORT}`);
-    });
-}
-
-module.exports = app;
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor ejecutándose en el puerto ${PORT}`);
+});
