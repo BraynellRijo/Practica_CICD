@@ -90,6 +90,7 @@ jobs:
         run: node scripts/deploy-render.mjs
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_WORKSPACE_ID: tea-dcd1hfh42hec738ogsdg
           RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
           RENDER_SERVICE_URL: ${{ vars.RENDER_SERVICE_URL }}
           IMAGE_URL: docker.io/${{ env.IMAGE_NAME }}@${{ needs.publish.outputs.digest }}

@@ -16,18 +16,18 @@ En **Settings → Secrets and variables → Actions**, configurar:
 | --- | --- | --- |
 | Secret | `DOCKERHUB_TOKEN` | Token de Docker Hub con permiso de escritura sobre `braynellr/hola-mundo-web`. |
 | Secret | `RENDER_API_KEY` | API key de Render con acceso al servicio. |
-| Variable | `RENDER_SERVICE_ID` | ID real del servicio, comienza con `srv-`. |
-| Variable | `RENDER_SERVICE_URL` | URL pública HTTPS real de la aplicación. |
+| Variable opcional | `RENDER_SERVICE_ID` | Permite elegir un servicio existente, comienza con `srv-`. |
+| Variable opcional | `RENDER_SERVICE_URL` | Verificación adicional de la URL pública HTTPS. |
 
 Los tokens se guardan en GitHub Secrets. Nunca se escriben en este repositorio.
 
 ## Servicio en Render
 
-Crear una sola vez un **Web Service → Existing Image** con `docker.io/braynellr/hola-mundo-web:latest`. Usar el plan gratuito si está disponible, configurar `NODE_ENV=production`, `PORT=10000` y Health Check Path `/health`. La imagen debe ser pública; para una imagen privada configurar también las credenciales del registro en Render.
+El flujo busca el servicio `practica-cicd` en **Braynell's workspace** (`tea-dcd1hfh42hec738ogsdg`). Si todavía no existe, lo crea automáticamente con la imagen recién publicada, plan `free`, región Virginia, `NODE_ENV=production`, `PORT=10000` y Health Check Path `/health`. Si Render no permite el plan gratuito, la ejecución falla sin seleccionar un plan de pago. La imagen debe ser pública.
 
 El flujo publica primero en Docker Hub. Después llama a la API de Render con la imagen por digest, espera el estado `live` y comprueba `/health`. El servicio debe ser de tipo **imagen existente**, no un servicio que reconstruye el repositorio.
 
-En la primera ejecución, si todavía no existe el servicio, el trabajo `publish` puede completarse y `deploy` fallará por configuración pendiente. Crear entonces el servicio con la imagen recién publicada, completar las dos variables y volver a ejecutar el flujo.
+Solo se requieren los dos secretos. El ID y la URL del servicio se descubren automáticamente y aparecen en el registro y resumen del despliegue. Las siguientes ejecuciones reutilizan el mismo servicio.
 
 ## Ejecución local
 
